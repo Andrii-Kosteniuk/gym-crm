@@ -1,9 +1,9 @@
 package com.training.gym.security;
 
+import com.epam.training.security.config.handler.RestAccessDeniedHandler;
+import com.epam.training.security.config.handler.RestAuthenticationEntryPoint;
 import com.training.gym.config.security.CorsConfig;
 import com.training.gym.config.security.SecurityFilterChainConfig;
-import com.training.gym.config.security.handler.RestAccessDeniedHandler;
-import com.training.gym.config.security.handler.RestAuthenticationEntryPoint;
 import com.training.gym.facade.GymCrmFacade;
 import com.training.gym.web.controller.*;
 import com.training.gym.web.dto.request.AuthRequest;

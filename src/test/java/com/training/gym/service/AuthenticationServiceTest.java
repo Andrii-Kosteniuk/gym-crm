@@ -1,8 +1,8 @@
 package com.training.gym.service;
 
+import com.epam.training.security.config.jwt.JwtRevocationService;
+import com.epam.training.security.config.jwt.JwtTokenService;
 import com.training.gym.config.security.bruteforce.LoginAttemptService;
-import com.training.gym.config.security.jwt.JwtRevocationService;
-import com.training.gym.config.security.jwt.JwtTokenService;
 import com.training.gym.exception.AccountTemporarilyLockedException;
 import com.training.gym.service.auth.AuthenticationServiceImpl;
 import com.training.gym.service.trainee.TraineeService;
