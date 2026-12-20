@@ -1,8 +1,8 @@
 package com.training.gym.service.auth;
 
+import com.epam.training.security.config.jwt.JwtRevocationService;
+import com.epam.training.security.config.jwt.JwtTokenService;
 import com.training.gym.config.security.bruteforce.LoginAttemptService;
-import com.training.gym.config.security.jwt.JwtRevocationService;
-import com.training.gym.config.security.jwt.JwtTokenService;
 import com.training.gym.domain.model.Trainee;
 import com.training.gym.domain.model.Trainer;
 import com.training.gym.dto.auth.RegistrationResult;
