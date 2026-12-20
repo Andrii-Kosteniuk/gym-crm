@@ -1,0 +1,131 @@
+name: gym-crm
+
+services:
+
+  discovery-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MODULE: discovery-service
+
+    image: gym-discovery
+    container_name: discovery-service
+
+    ports:
+      - "127.0.0.1:8761:8761"
+
+    healthcheck:
+      test: [ "CMD", "curl", "-fsS", "http://localhost:8761/" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+    networks:
+      - gym-network
+
+    restart: unless-stopped
+
+  gym-main-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MODULE: gym-main-service
+
+    image: gym-main
+    container_name: gym-app
+
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      DB_URL: jdbc:postgresql://db:5432/${DB_NAME}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      MANAGEMENT_PORT: 8081
+      MANAGEMENT_ADDRESS: 0.0.0.0
+
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8081:8081"
+    depends_on:
+      db:
+        condition: service_healthy
+
+      discovery-service:
+        condition: service_healthy
+
+      workload-service:
+        condition: service_healthy
+    networks:
+      - gym-network
+    restart: unless-stopped
+
+  db:
+    image: postgres:${POSTGRES_VERSION:-17}
+    container_name: gym-db
+
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Database password is required}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+    ports:
+      - "5432:5432"
+    volumes:
+      - gym-db-data:/var/lib/postgresql/data
+    networks:
+      - gym-network
+
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB || exit 1" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+    restart: unless-stopped
+
+  workload-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        MODULE: trainer-workload-service
+
+    image: gym-workload
+    container_name: workload-service
+
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      EUREKA_HOSTNAME: workload-service
+      SPRING_H2_CONSOLE_ENABLED: "false"
+
+    ports:
+      - "127.0.0.1:8082:8082"
+
+    depends_on:
+      discovery-service:
+        condition: service_healthy
+    networks:
+      - gym-network
+    healthcheck:
+      test: [ "CMD","curl","-fsS","http://localhost:8082/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+networks:
+  gym-network:
+    name: gym-network
+    driver: bridge
+
+volumes:
+  gym-db-data:
+    name: gym-db-data
+    driver: local
