@@ -1,6 +1,10 @@
 package com.training.gym.security;
 
-import com.training.gym.config.security.jwt.*;
+import com.epam.training.security.config.jwt.JwtConfig;
+import com.epam.training.security.config.jwt.JwtProperties;
+import com.epam.training.security.config.jwt.JwtRevocationService;
+import com.epam.training.security.config.jwt.JwtRevocationValidator;
+import com.epam.training.security.config.jwt.JwtTokenService;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;

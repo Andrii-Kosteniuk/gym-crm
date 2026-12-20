@@ -1,10 +1,14 @@
 package com.training.gym.security;
 
+import com.epam.training.security.config.jwt.JwtConfig;
+import com.epam.training.security.config.jwt.JwtProperties;
+import com.epam.training.security.config.handler.RestAccessDeniedHandler;
+import com.epam.training.security.config.handler.RestAuthenticationEntryPoint;
+import com.epam.training.security.config.jwt.JwtRevocationService;
+import com.epam.training.security.config.jwt.JwtRevocationValidator;
+import com.epam.training.security.config.jwt.JwtTokenService;
 import com.training.gym.config.security.CorsConfig;
 import com.training.gym.config.security.SecurityFilterChainConfig;
-import com.training.gym.config.security.handler.RestAccessDeniedHandler;
-import com.training.gym.config.security.handler.RestAuthenticationEntryPoint;
-import com.training.gym.config.security.jwt.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

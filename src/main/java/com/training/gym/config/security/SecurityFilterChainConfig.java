@@ -1,7 +1,7 @@
 package com.training.gym.config.security;
 
-import com.training.gym.config.security.handler.RestAccessDeniedHandler;
-import com.training.gym.config.security.handler.RestAuthenticationEntryPoint;
+import com.epam.training.security.config.handler.RestAccessDeniedHandler;
+import com.epam.training.security.config.handler.RestAuthenticationEntryPoint;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;

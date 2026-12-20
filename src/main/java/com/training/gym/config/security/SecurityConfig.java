@@ -1,7 +1,7 @@
 package com.training.gym.config.security;
 
+import com.epam.training.security.config.jwt.JwtProperties;
 import com.training.gym.config.security.bruteforce.LoginAttemptProperties;
-import com.training.gym.config.security.jwt.JwtProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
