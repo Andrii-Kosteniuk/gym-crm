@@ -1,12 +1,9 @@
 package com.training.gym.service.training;
 
-import com.training.gym.domain.model.Trainee;
-import com.training.gym.domain.model.Trainer;
-import com.training.gym.domain.model.Training;
-import com.training.gym.domain.model.TrainingType;
+import com.training.gym.domain.model.*;
 import com.training.gym.exception.BusinessRuleViolationException;
 import com.training.gym.exception.UserNotFoundException;
-import com.training.gym.exception.IncorrectMethodArgumentException;
+import com.training.gym.feign.TrainerWorkloadService;
 import com.training.gym.persistence.entity.TraineeEntity;
 import com.training.gym.persistence.entity.TrainerEntity;
 import com.training.gym.persistence.entity.TrainingEntity;
@@ -19,13 +16,12 @@ import com.training.gym.service.mapper.TraineePersistenceMapper;
 import com.training.gym.service.mapper.TrainerPersistenceMapper;
 import com.training.gym.service.mapper.TrainingPersistenceMapper;
 import com.training.gym.service.mapper.TrainingTypePersistenceMapper;
+import com.training.gym.web.dto.request.TrainerWorkloadRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Clock;
-import java.time.LocalDate;
 import java.util.Objects;
 
 @Service
@@ -41,19 +37,17 @@ public class TrainingServiceImpl implements TrainingService {
     private final TraineePersistenceMapper traineeMapper;
     private final TrainerPersistenceMapper trainerMapper;
     private final TrainingTypePersistenceMapper trainingTypeMapper;
+    private final TrainerWorkloadService workloadService;
 
     @Override
     @Transactional
     public Training createTraining(Training training) {
         log.debug("Creating training");
 
-        validateTrainingReferences(training);
-
-
-        TraineeEntity trainee = traineeRepository.findById(training.getTrainee().getId())
+        TraineeEntity trainee = traineeRepository.findByUserName(training.getTrainee().getUser().getUserName())
                 .orElseThrow(() -> new UserNotFoundException("Trainee not found"));
 
-        TrainerEntity trainer = trainerRepository.findById(training.getTrainer().getId())
+        TrainerEntity trainer = trainerRepository.findByUserName(training.getTrainer().getUser().getUserName())
                 .orElseThrow(() -> new UserNotFoundException("Trainer not found"));
 
 
@@ -70,10 +64,25 @@ public class TrainingServiceImpl implements TrainingService {
         training.setTrainee(traineeDomain);
         training.setTrainer(trainerDomain);
         training.setTrainingType(trainingTypeDomain);
+        training.setTrainingDate(training.getTrainingDate());
 
         TrainingEntity trainingEntity = trainingMapper.toTrainingEntity(training);
 
         TrainingEntity savedTraining = trainingRepository.save(trainingEntity);
+
+        User domainUser = trainerDomain.getUser();
+        workloadService.sendRequest(
+                new TrainerWorkloadRequest(
+                        savedTraining.getId(),
+                        domainUser.getUserName(),
+                        domainUser.getFirstName(),
+                        domainUser.getLastName(),
+                        domainUser.getActive(),
+                        savedTraining.getTrainingDate(),
+                        savedTraining.getTrainingDuration().toMinutes(),
+                        TrainerWorkloadRequest.WorkloadAction.ADD
+
+                ));
 
         log.info("Training created: id={}", savedTraining.getId());
         return trainingMapper.toTrainingDomain(savedTraining);
@@ -106,36 +115,6 @@ public class TrainingServiceImpl implements TrainingService {
 
         if (!Objects.equals(training.getTrainingType().getId(), trainer.getSpecialization().getId())) {
             throw new BusinessRuleViolationException("Training type does not match trainer specialization");
-        }
-    }
-
-    private void validateTrainingReferences(Training training) {
-        Objects.requireNonNull(training, "Training is required");
-
-        if (training.getId() != null) {
-            throw new IncorrectMethodArgumentException("New training must not have an ID");
-        }
-
-        if (training.getTrainee() == null
-                || training.getTrainee().getId() == null
-                || training.getTrainee().getId() <= 0) {
-            throw new IncorrectMethodArgumentException("Valid trainee ID is required");
-        }
-
-        if (training.getTrainer() == null
-                || training.getTrainer().getId() == null
-                || training.getTrainer().getId() <= 0) {
-            throw new IncorrectMethodArgumentException("Valid trainer ID is required");
-        }
-
-        if (training.getTrainingType() == null
-                || training.getTrainingType().getId() == null
-                || training.getTrainingType().getId() <= 0) {
-            throw new IncorrectMethodArgumentException("Valid training type ID is required");
-        }
-
-        if (training.getTrainingDate().isBefore(LocalDate.now(Clock.systemDefaultZone()))) {
-            throw new IncorrectMethodArgumentException("Training date is in past");
         }
     }
 }
