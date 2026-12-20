@@ -36,7 +36,9 @@ public interface TrainingWebMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "trainee.user.userName", source = "traineeUsername")
     @Mapping(target = "trainer.user.userName", source = "trainerUsername")
-    @Mapping(target = "trainingType", ignore = true)
+    @Mapping(target = "trainingType.id", source = "trainingTypeId")
+    @Mapping(target = "trainingDate", source = "date")
+    @Mapping(target = "trainingDuration", source = "duration")
     Training toTrainingDomain(CreateTrainingRequest trainingRequest);
 
     AddressDto toAddressDto(AddressRequest addressRequest);
