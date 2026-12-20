@@ -1,5 +1,6 @@
 package com.training.gym.exception;
 
+import feign.FeignException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
@@ -79,6 +80,27 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problem);
+    }
+
+    @ExceptionHandler(WorkloadServiceUnavailableException.class)
+    public ResponseEntity<ProblemDetail> handleWorkloadServiceUnavailableException(HttpServletRequest request, WorkloadServiceUnavailableException ex) {
+        log.error("Workload service temporarily unreachable");
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                ex.getMessage()
+        );
+
+        problem.setTitle("Service Unavailable");
+        problem.setInstance(URI.create(request.getRequestURI()));
+        problem.setProperty(TRANSACTION_ID, request.getHeader(TRANSACTION_ID));
+
+        setTransactionId(problem);
+
+        return ResponseEntity
+                .status(HttpStatus.SERVICE_UNAVAILABLE)
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(problem);
     }
@@ -246,6 +268,28 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity
                 .status(HttpStatus.FORBIDDEN)
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problem);
+    }
+
+    @ExceptionHandler(FeignException.FeignClientException.class)
+    public ResponseEntity<ProblemDetail> handleFeignClientException(HttpServletRequest request, FeignException.FeignClientException ex) {
+        log.error("Fain client exception occurred");
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.valueOf(ex.status()),
+                ex.getMessage()
+        );
+
+        problem.setTitle("You are not authorized to perform action");
+        problem.setType(URI.create("/problems/access-denied"));
+        problem.setInstance(URI.create(request.getRequestURI()));
+        problem.setProperty(TRANSACTION_ID, request.getHeader(TRANSACTION_ID));
+
+        setTransactionId(problem);
+
+        return ResponseEntity
+                .status(HttpStatus.valueOf(ex.status()))
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(problem);
     }
