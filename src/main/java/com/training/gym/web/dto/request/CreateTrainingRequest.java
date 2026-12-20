@@ -19,6 +19,9 @@ public record CreateTrainingRequest(
         @Schema(description = "Training name")
         @NotBlank String trainingName,
 
+        @Schema(description = "Training type")
+        @NotNull Long trainingTypeId,
+
         @Schema(description = "Training date")
         @NotNull @FutureOrPresent LocalDate date,
 
