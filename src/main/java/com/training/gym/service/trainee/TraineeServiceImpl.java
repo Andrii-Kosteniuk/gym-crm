@@ -8,9 +8,10 @@ import com.training.gym.domain.model.User;
 import com.training.gym.dto.auth.RegistrationResult;
 import com.training.gym.dto.crireria.TraineeTrainingCriteria;
 import com.training.gym.exception.BusinessRuleViolationException;
+import com.training.gym.exception.IncorrectMethodArgumentException;
 import com.training.gym.exception.UserAlreadyExistsException;
 import com.training.gym.exception.UserNotFoundException;
-import com.training.gym.exception.IncorrectMethodArgumentException;
+import com.training.gym.feign.TrainerWorkloadService;
 import com.training.gym.monitoring.metrics.RegistrationMetrics;
 import com.training.gym.persistence.entity.TraineeEntity;
 import com.training.gym.persistence.entity.TrainerEntity;
@@ -25,6 +26,7 @@ import com.training.gym.service.mapper.TraineePersistenceMapper;
 import com.training.gym.service.mapper.TrainingPersistenceMapper;
 import com.training.gym.util.PasswordGenerator;
 import com.training.gym.util.UsernameGenerator;
+import com.training.gym.web.dto.request.TrainerWorkloadRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -57,6 +59,7 @@ public class TraineeServiceImpl implements TraineeService {
     private final TrainingCriteriaMapper criteriaMapper;
     private final TraineePersistenceMapper traineeMapper;
     private final TrainingPersistenceMapper trainingMapper;
+    private final TrainerWorkloadService workloadService;
     private final RegistrationMetrics metrics;
 
     @Override
@@ -150,6 +153,10 @@ public class TraineeServiceImpl implements TraineeService {
 
         TraineeEntity trainee = traineeRepository.findByUserName(username)
                 .orElseThrow(() -> new UserNotFoundException(NOT_FOUND_USERNAME.formatted(username)));
+
+        for (TrainingEntity training : trainee.getTrainingEntities()) {
+            notifyWorkloadService(training);
+        }
 
         UserEntity user = trainee.getUserEntity();
 
@@ -258,5 +265,24 @@ public class TraineeServiceImpl implements TraineeService {
     @PreAuthorize("@profileAuthorizationService.isOwner(authentication, #username)")
     public void changePassword(String username, String oldPassword, String newPassword) {
         credentialService.changePassword(username, oldPassword, newPassword);
+    }
+
+    private void notifyWorkloadService(TrainingEntity training) {
+
+        UserEntity trainer = training.getTrainerEntity()
+                .getUserEntity();
+
+        workloadService.sendRequest(
+                new TrainerWorkloadRequest(
+                        training.getId(),
+                        trainer.getUserName(),
+                        trainer.getFirstName(),
+                        trainer.getLastName(),
+                        Boolean.TRUE.equals(trainer.getActive()),
+                        training.getTrainingDate(),
+                        training.getTrainingDuration().toMinutes(),
+                        TrainerWorkloadRequest.WorkloadAction.DELETE
+                )
+        );
     }
 }
