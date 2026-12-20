@@ -8,10 +8,28 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
+
     open-in-view: false
+
     properties:
       hibernate:
         format_sql: true
+
+        cache:
+          use_second_level_cache: true
+          use_query_cache: false
+          region:
+            factory_class: jcache
+
+        javax:
+          cache:
+            provider: com.github.benmanes.caffeine.jcache.spi.CaffeineCachingProvider
+            missing_cache_strategy: fail
+
+      jakarta:
+        persistence:
+          sharedCache:
+            mode: ENABLE_SELECTIVE
 
   flyway:
     locations: classpath:db/migration/postgresql
@@ -22,6 +40,33 @@ spring:
 
   lifecycle:
     timeout-per-shutdown-phase: 20s
+
+  cloud:
+    loadbalancer:
+      cache:
+        enabled: false
+
+    openfeign:
+      client:
+        config:
+          workload-service:
+            connectTimeout: 2000
+            readTimeout: 3000
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      trainerWorkload:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+
+        ignore-exceptions:
+          - feign.FeignException$FeignClientException
 
 server:
   shutdown: graceful
@@ -58,3 +103,15 @@ management:
   metrics:
     tags:
       application: ${spring.application.name}
+
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    registry-fetch-interval-seconds: 5
+
+  instance:
+    prefer-ip-address: false
+    hostname: ${EUREKA_HOSTNAME:localhost}
