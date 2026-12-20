@@ -294,6 +294,23 @@ public class GlobalExceptionHandler {
                 .body(problem);
     }
 
+    @ExceptionHandler(WorkloadServiceTimeoutException.class)
+    public ProblemDetail handleWorkloadServiceTimeout(HttpServletRequest request,WorkloadServiceTimeoutException ex) {
+        log.warn("Workload service timeout", ex);
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.GATEWAY_TIMEOUT,
+                "The workload service did not respond in time. Please try again later."
+        );
+
+        problem.setTitle("Gateway Timeout");
+        problem.setInstance(URI.create(request.getRequestURI()));
+
+        setTransactionId(problem);
+
+        return problem;
+    }
+
     @ExceptionHandler(UserAlreadyExistsException.class)
     public ResponseEntity<ProblemDetail> handleUserAlreadyExistsException(HttpServletRequest request, UserAlreadyExistsException ex) {
         log.error("Access denied error occurred", ex);
