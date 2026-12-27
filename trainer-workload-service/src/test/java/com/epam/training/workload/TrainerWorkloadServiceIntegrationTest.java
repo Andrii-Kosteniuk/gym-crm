@@ -13,7 +13,7 @@ import java.time.LocalDate;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-@SpringBootTest(properties = {"eureka.client.enabled=false", "spring.cloud.discovery.enabled=false", "spring.h2.console.enabled=false", "gym.security.jwt.secret=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="})
+@SpringBootTest(properties = {"gym.messaging.listener-enabled=false", "eureka.client.enabled=false", "spring.cloud.discovery.enabled=false", "spring.h2.console.enabled=false", "gym.security.jwt.secret=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="})
 class TrainerWorkloadServiceIntegrationTest {
 
     @Autowired
@@ -110,6 +110,14 @@ class TrainerWorkloadServiceIntegrationTest {
     }
 
     private TrainerWorkloadRequest request(Long trainingId, String username, Long duration, WorkloadAction action) {
-        return new TrainerWorkloadRequest(trainingId, username, "James", "Bond", true, LocalDate.of(2027, 1, 15), duration, action);
+        return new TrainerWorkloadRequest(
+                trainingId,
+                username,
+                "James",
+                "Bond",
+                true,
+                LocalDate.of(2027, 1, 15),
+                duration,
+                action);
     }
 }
