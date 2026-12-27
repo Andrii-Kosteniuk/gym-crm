@@ -3,8 +3,7 @@ package com.training.gym.service;
 import com.training.gym.domain.model.*;
 import com.training.gym.exception.BusinessRuleViolationException;
 import com.training.gym.exception.UserNotFoundException;
-import com.training.gym.exception.WorkloadServiceUnavailableException;
-import com.training.gym.feign.TrainerWorkloadService;
+import com.training.gym.messaging.WorkloadEventPublisher;
 import com.training.gym.persistence.entity.TraineeEntity;
 import com.training.gym.persistence.entity.TrainerEntity;
 import com.training.gym.persistence.entity.TrainingEntity;
@@ -35,7 +34,7 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class TrainingServiceImplTest {
 
-    private static final String TRAINEE_USERNAME = "james.bond";
+    private static final String TRAINEE_USERNAME = "bond.bond";
     private static final String TRAINER_USERNAME = "sarah.connor";
     private static final Long TRAINEE_ID = 1L;
     private static final Long TRAINER_ID = 2L;
@@ -73,7 +72,7 @@ class TrainingServiceImplTest {
     TrainingTypePersistenceMapper trainingTypeMapper;
 
     @Mock
-    TrainerWorkloadService workloadService;
+    WorkloadEventPublisher workloadService;
 
     @InjectMocks
     TrainingServiceImpl service;
@@ -107,7 +106,7 @@ class TrainingServiceImplTest {
         var order = inOrder(trainingRepository, workloadService);
 
         order.verify(trainingRepository).save(entity);
-        order.verify(workloadService).sendRequest(workloadRequest());
+        order.verify(workloadService).publish(workloadRequest());
         order.verifyNoMoreInteractions();
     }
 
@@ -319,7 +318,7 @@ class TrainingServiceImplTest {
     }
 
     @Test
-    void shouldPropagateWorkloadServiceFailure() {
+    void shouldPropagateOutboxPersistenceFailure() {
         var input = training();
         var entity = new TrainingEntity();
         var savedEntity = savedTrainingEntity();
@@ -336,23 +335,20 @@ class TrainingServiceImplTest {
         when(trainingRepository.save(entity))
                 .thenReturn(savedEntity);
 
-        var failure = new WorkloadServiceUnavailableException(
-                "Workload service unavailable",
-                new IllegalStateException("Connection failed")
-        );
+        var failure = new IllegalStateException("Outbox persistence failed");
 
         doThrow(failure)
                 .when(workloadService)
-                .sendRequest(workloadRequest());
+                .publish(workloadRequest());
 
         var exception = assertThrows(
-                WorkloadServiceUnavailableException.class,
+                IllegalStateException.class,
                 () -> service.createTraining(input)
         );
 
         assertSame(failure, exception);
 
-        verify(workloadService).sendRequest(workloadRequest());
+        verify(workloadService).publish(workloadRequest());
         verify(trainingMapper, never()).toTrainingDomain(any());
     }
 
@@ -409,7 +405,7 @@ class TrainingServiceImplTest {
                 .id(TRAINEE_ID)
                 .user(User.builder()
                         .userName(TRAINEE_USERNAME)
-                        .firstName("James")
+                        .firstName("bond")
                         .lastName("Bond")
                         .active(active)
                         .build())
