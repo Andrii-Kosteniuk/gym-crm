@@ -11,7 +11,7 @@ import com.training.gym.exception.BusinessRuleViolationException;
 import com.training.gym.exception.IncorrectMethodArgumentException;
 import com.training.gym.exception.UserAlreadyExistsException;
 import com.training.gym.exception.UserNotFoundException;
-import com.training.gym.feign.TrainerWorkloadService;
+import com.training.gym.messaging.WorkloadEventPublisher;
 import com.training.gym.monitoring.metrics.RegistrationMetrics;
 import com.training.gym.persistence.entity.TraineeEntity;
 import com.training.gym.persistence.entity.TrainerEntity;
@@ -59,7 +59,7 @@ public class TraineeServiceImpl implements TraineeService {
     private final TrainingCriteriaMapper criteriaMapper;
     private final TraineePersistenceMapper traineeMapper;
     private final TrainingPersistenceMapper trainingMapper;
-    private final TrainerWorkloadService workloadService;
+    private final WorkloadEventPublisher workloadService;
     private final RegistrationMetrics metrics;
 
     @Override
@@ -272,7 +272,7 @@ public class TraineeServiceImpl implements TraineeService {
         UserEntity trainer = training.getTrainerEntity()
                 .getUserEntity();
 
-        workloadService.sendRequest(
+        workloadService.publish(
                 new TrainerWorkloadRequest(
                         training.getId(),
                         trainer.getUserName(),

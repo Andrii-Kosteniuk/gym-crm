@@ -3,7 +3,7 @@ package com.training.gym.service.training;
 import com.training.gym.domain.model.*;
 import com.training.gym.exception.BusinessRuleViolationException;
 import com.training.gym.exception.UserNotFoundException;
-import com.training.gym.feign.TrainerWorkloadService;
+import com.training.gym.messaging.WorkloadEventPublisher;
 import com.training.gym.persistence.entity.TraineeEntity;
 import com.training.gym.persistence.entity.TrainerEntity;
 import com.training.gym.persistence.entity.TrainingEntity;
@@ -37,11 +37,14 @@ public class TrainingServiceImpl implements TrainingService {
     private final TraineePersistenceMapper traineeMapper;
     private final TrainerPersistenceMapper trainerMapper;
     private final TrainingTypePersistenceMapper trainingTypeMapper;
-    private final TrainerWorkloadService workloadService;
+    private final WorkloadEventPublisher workloadService;
 
     @Override
     @Transactional
     public Training createTraining(Training training) {
+
+        Objects.requireNonNull(training);
+
         log.debug("Creating training");
 
         TraineeEntity trainee = traineeRepository.findByUserName(training.getTrainee().getUser().getUserName())
@@ -71,7 +74,7 @@ public class TrainingServiceImpl implements TrainingService {
         TrainingEntity savedTraining = trainingRepository.save(trainingEntity);
 
         User domainUser = trainerDomain.getUser();
-        workloadService.sendRequest(
+        workloadService.publish(
                 new TrainerWorkloadRequest(
                         savedTraining.getId(),
                         domainUser.getUserName(),
@@ -80,9 +83,7 @@ public class TrainingServiceImpl implements TrainingService {
                         domainUser.getActive(),
                         savedTraining.getTrainingDate(),
                         savedTraining.getTrainingDuration().toMinutes(),
-                        TrainerWorkloadRequest.WorkloadAction.ADD
-
-                ));
+                        TrainerWorkloadRequest.WorkloadAction.ADD));
 
         log.info("Training created: id={}", savedTraining.getId());
         return trainingMapper.toTrainingDomain(savedTraining);
