@@ -120,6 +120,18 @@ services:
       retries: 10
       start_period: 30s
 
+  activemq:
+    image: apache/activemq-classic:6.1.6
+    container_name: activemq
+    ports:
+      - "61616:61616"
+      - "8161:8161"
+    environment:
+      ACTIVEMQ_CONNECTION_USER: admin
+      ACTIVEMQ_CONNECTION_PASSWORD: admin
+    volumes:
+      - activemq-data:/opt/apache-activemq/data
+
 networks:
   gym-network:
     name: gym-network
@@ -128,4 +140,7 @@ networks:
 volumes:
   gym-db-data:
     name: gym-db-data
+    driver: local
+  activemq-data:
+    name: activemq-data
     driver: local
