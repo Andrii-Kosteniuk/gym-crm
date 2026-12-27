@@ -1,4 +1,12 @@
 spring:
+  activemq:
+    broker-url: "${ACTIVEMQ_BROKER_URL:tcp://localhost:61616}"
+    user: "${ACTIVEMQ_USER:admin}"
+    password: "${ACTIVEMQ_PASSWORD:admin}"
+  jms:
+    template:
+      qos-enabled: true
+      delivery-mode: persistent
   application:
     name: gym-crm
 
@@ -72,6 +80,8 @@ server:
   shutdown: graceful
 
 gym:
+  messaging:
+    workload-queue: "${WORKLOAD_QUEUE:gym.trainer-workload.v1}"
   security:
     jwt:
       secret: ${JWT_SECRET}

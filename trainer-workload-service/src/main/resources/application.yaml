@@ -2,6 +2,10 @@ server:
   port: 8082
 
 spring:
+  activemq:
+    broker-url: "${ACTIVEMQ_BROKER_URL:tcp://localhost:61616}"
+    user: "${ACTIVEMQ_USER:admin}"
+    password: "${ACTIVEMQ_PASSWORD:admin}"
   application:
     name: workload-service
 
@@ -27,6 +31,10 @@ spring:
     locations: classpath:db/migration
 
 gym:
+  messaging:
+    concurrency: "${WORKLOAD_CONCURRENCY:1-4}"
+    listener-enabled: true
+    workload-queue: "${WORKLOAD_QUEUE:gym.trainer-workload.v1}"
   security:
     jwt:
       secret: ${JWT_SECRET}
