@@ -1,6 +1,5 @@
 package com.training.gym.exception;
 
-import feign.FeignException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
@@ -272,27 +271,6 @@ public class GlobalExceptionHandler {
                 .body(problem);
     }
 
-    @ExceptionHandler(FeignException.FeignClientException.class)
-    public ResponseEntity<ProblemDetail> handleFeignClientException(HttpServletRequest request, FeignException.FeignClientException ex) {
-        log.error("Fain client exception occurred");
-
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
-                HttpStatus.valueOf(ex.status()),
-                ex.getMessage()
-        );
-
-        problem.setTitle("You are not authorized to perform action");
-        problem.setType(URI.create("/problems/access-denied"));
-        problem.setInstance(URI.create(request.getRequestURI()));
-        problem.setProperty(TRANSACTION_ID, request.getHeader(TRANSACTION_ID));
-
-        setTransactionId(problem);
-
-        return ResponseEntity
-                .status(HttpStatus.valueOf(ex.status()))
-                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
-                .body(problem);
-    }
 
     @ExceptionHandler(WorkloadServiceTimeoutException.class)
     public ProblemDetail handleWorkloadServiceTimeout(HttpServletRequest request,WorkloadServiceTimeoutException ex) {
